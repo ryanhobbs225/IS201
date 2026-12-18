@@ -1,0 +1,244 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crag Rush | Rock Climbing</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#102426;color:#fff5db;font:16px/1.5 system-ui,sans-serif}
+main{width:min(940px,94%);margin:24px auto}
+a{color:#cbe888}
+.layout{display:grid;grid-template-columns:1fr 1.25fr;gap:5%;align-items:center;margin-top:14px}
+h1{font:italic 950 clamp(40px,6vw,72px)/.96 system-ui;letter-spacing:-.07em;text-transform:uppercase;margin:12px 0}
+em{color:#d3fa78}
+.tag,dt{font-size:.75rem;font-weight:bold;letter-spacing:.13em;text-transform:uppercase;color:#aecac6}
+dl{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;border-block:1px solid #456062;padding:16px 0}
+dd{margin:0;font-size:1.35rem;font-weight:750;font-variant-numeric:tabular-nums}
+#life{color:#ff967e}
+canvas{display:block;width:100%;border-radius:18px;background:#508b95}
+.controls{display:flex;gap:8px;margin:10px 0}
+button{flex:1;border:0;border-radius:10px;padding:12px 4px;font:inherit;font-weight:750;cursor:pointer;background:#d3fa78;color:#132728;touch-action:manipulation}
+button:hover{filter:brightness(1.1)}
+button:disabled{opacity:.5;cursor:default}
+.moves button{font-size:1.5rem;padding:7px}
+#pause{background:#294648;color:white}
+#status{min-height:3em;color:#d3fa78;margin:8px 0}
+ul{padding-left:20px;color:#d0ded9}
+li{margin:5px 0}
+@media(max-width:690px){
+main{max-width:440px;margin:8px auto}.layout{display:flex;flex-direction:column;gap:0;margin-top:4px}
+section,.wall{width:100%}section{display:contents}h1{font-size:36px;align-self:flex-start}
+.tag{display:none}dl{width:100%;grid-template-columns:repeat(4,1fr);padding:6px 0;margin:0 0 8px;gap:4px}
+dd{font-size:1rem}dt{font-size:.63rem}ul,.help{order:4;margin:6px 0}
+canvas{width:min(100%,43vh);margin:auto}.controls{margin:6px 0}#status{min-height:0;text-align:center;margin:4px}
+}
+</style>
+</head>
+<body>
+<main>
+<a href="fromscratch.html">← Trail running</a>
+<div class="layout">
+<section>
+<span class="tag">Rock climbing / Time trial</span>
+<h1>Crag <em>Rush</em></h1>
+<dl>
+<div><dt>Height</dt><dd id="level"></dd></div>
+<div><dt>Lives</dt><dd id="life"></dd></div>
+<div><dt>Time</dt><dd id="time"></dd></div>
+<div><dt>Best time</dt><dd id="best"></dd></div>
+</dl>
+<p class="help">Climb 24 rows to the flag. Move sideways with <strong>← →</strong> or <strong>A D</strong>. Climb straight up with <strong>↑</strong> or <strong>W</strong>, or diagonally with <strong>Q E</strong>. Press P to pause.</p>
+<ul>
+<li>Cracked orange holds crumble after 1.3 seconds.</li>
+<li>Red warnings mark falling rocks. Jump out of their path.</li>
+<li>Gold coins take one second off your finish time.</li>
+<li>Blue crystals block one hit.</li>
+</ul>
+</section>
+<div class="wall">
+<canvas width="960" height="1120" aria-label="Rock climbing wall. Move sideways or climb straight up or diagonally."></canvas>
+<div class="controls moves">
+<button data-dir="-1" data-side aria-label="Move left">←</button>
+<button data-dir="-1" aria-label="Jump up left">↖</button>
+<button data-dir="0" aria-label="Jump up">↑</button>
+<button data-dir="1" aria-label="Jump up right">↗</button>
+<button data-dir="1" data-side aria-label="Move right">→</button>
+</div>
+<div class="controls"><button id="start">Start climb</button><button id="pause" disabled>Pause</button></div>
+<div id="status" role="status">Jump toward the flag. Collect coins for a faster time.</div>
+</div>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id), c=document.querySelector('canvas').getContext('2d');
+c.scale(2,2);
+const topRow=24, X=col=>80+80*col, Y=r=>454-(r-camera)*88;
+let state,row,col,elapsed,camera,jump,life,shield,coins,rock,nextRock,rest,grace,holds,best=Infinity;
+try{best=Number(localStorage.getItem('cragRush24'))||Infinity}catch{}
+const say=s=>$('status').textContent=s;
+const seconds=n=>n.toFixed(2)+' s';
+function reset(){
+    row=elapsed=camera=coins=rest=grace=0;
+    col=2;life=3;shield=false;jump=rock=null;nextRock=1.5;state='ready';
+    // A fixed route keeps time trials comparable.
+    holds=Array.from({length:25},(_,r)=>Array.from({length:5},(_,i)=>{
+        if(!r||r===topRow)return 'safe';
+        if(r%6===4&&i===(r*3)%5)return 'shield';
+        if(i===(r+Math.floor(r/3))%5)return 'coin';
+        return (i+2*r)%4===0?'crack':'safe';
+    }));
+    $('start').textContent='Start climb';$('pause').disabled=true;
+}
+function start(){
+    if(state!=='paused')reset();
+    state='playing';$('pause').disabled=false;$('start').textContent='Restart';
+    say('Choose a hold above you. Watch for red warnings!');
+}
+function pause(){
+    if(state!=='playing')return;
+    state='paused';$('start').textContent='Resume';$('pause').disabled=true;say('Climb paused.');
+}
+function leap(d,rise=1){
+    if(state==='ready')start();
+    if(state!=='playing'||jump||col+d<0||col+d>4)return;
+    jump={d,rise,t:0};
+}
+function finish(won){
+    state=won?'won':'lost';$('pause').disabled=true;$('start').textContent='Climb again';
+    const score=elapsed-coins;
+    if(won&&score<best){
+        best=score;try{localStorage.setItem('cragRush24',best)}catch{}
+    }
+    say(won?seconds(elapsed)+' − '+coins+' s in coins = '+seconds(score):'Out of lives. Try a different route!');
+}
+function hit(){
+    if(grace>0)return;
+    grace=1;rest=0;
+    if(shield){shield=false;say('Crystal used! You kept your grip.');return}
+    life--;jump=null;row=Math.max(0,row-1);camera=row;
+    if(!life)finish(false);else say('You slipped one row. Keep climbing!');
+}
+function position(){
+    const p=jump?jump.t/.36:0;
+    return [X(col+(jump?jump.d*p:0)),Y(row+(jump?jump.rise*p:0))-Math.sin(Math.PI*p)*24];
+}
+function update(dt){
+    elapsed+=dt;grace=Math.max(0,grace-dt);
+    if(jump){
+        jump.t+=dt;camera=row+jump.rise*Math.min(1,jump.t/.36);
+        if(jump.t>=.36){
+            col+=jump.d;row+=jump.rise;jump=null;rest=0;camera=row;
+            const tile=holds[row][col];
+            if(tile==='coin'){coins++;say('Coin! One second off your finish time.')}
+            if(tile==='shield'){shield=true;say('Crystal active. One hit protected.')}
+            if(tile==='coin'||tile==='shield')holds[row][col]='safe';
+            if(row===topRow){finish(true);return}
+        }
+    }else if(holds[row][col]==='crack'){
+        rest+=dt;
+        if(rest>=1.3){holds[row][col]='safe';hit();if(!life)return}
+    }
+    if(elapsed>=nextRock&&!rock){
+        rock={col,t:0};nextRock=elapsed+Math.max(2.1,3.3-row*.05);
+    }
+    if(rock){
+        rock.t+=dt;
+        const [px,py]=position(),ry=rockY();
+        if(Math.abs(px-X(rock.col))<30&&Math.abs(py-30-ry)<43){rock=null;hit()}
+        else if(ry>600)rock=null;
+    }
+}
+function rockY(){return -28+Math.max(0,rock.t-.78)*560}
+function box(color,x,y,w,h){c.fillStyle=color;c.fillRect(x,y,w,h)}
+function dot(color,x,y,r){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
+function shape(color,...a){c.beginPath();for(let i=0;i<a.length;i+=2)c.lineTo(a[i],a[i+1]);c.fillStyle=color;c.fill()}
+function stroke(color,w,...a){c.beginPath();for(let i=0;i<a.length;i+=2)c.lineTo(a[i],a[i+1]);c.strokeStyle=color;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';c.stroke()}
+function label(text,x,y,size,color='#fff4dc'){c.font='bold '+size+'px system-ui';c.textAlign='center';c.fillStyle=color;c.fillText(text,x,y)}
+function draw(){
+    const sky=c.createLinearGradient(0,0,0,560);
+    sky.addColorStop(0,'#70bcc9');sky.addColorStop(1,'#ffe1af');box(sky,0,0,480,560);
+    dot('#fff1bc',395,67,42);
+    shape('#678c97',0,146,90,56,277,297,390,202,480,135,480,560,0,560);
+    shape('#325963',0,330,174,191,405,384,480,272,480,560,0,560);
+    // Faceted sandstone layers scroll down as the climber ascends.
+    for(let r=Math.max(0,row-2);r<=Math.min(topRow,row+6);r++){
+        let y=Y(r),a=20+Math.sin(r*3)*13,b=455+Math.cos(r*7)*14;
+        shape('#633c35',a,y,b,y,b+9,y+103,a-4,y+103);
+        for(let i=0;i<5;i++){
+            const u=a+i*(b-a)/5,w=(b-a)/5,q=(r*7+i*13)%5;
+            shape(['#98563f','#ab6447','#99513e','#b56e50','#a75d43'][q],u,y+4,u+w-2,y+4,u+w-6,y+72,u+6,y+87);
+            shape('#ffffff12',u,y+4,u+w-2,y+4,u+9,y+34+q*6);
+        }
+    }
+    if(rock&&rock.t<.78){
+        box('#ff33334d',X(rock.col)-30,0,60,560);
+        dot('#ca2929',X(rock.col),32,21);label('!',X(rock.col),41,27);
+    }
+    for(let r=Math.max(0,row-1);r<=Math.min(topRow,row+6);r++){
+        const y=Y(r);
+        if(r===topRow){
+            stroke('#193c40',5,240,y,240,y-72);
+            shape('#dbfb79',240,y-72,301,y-55,240,y-38);
+        }
+        for(let i=0;i<5;i++){
+            const x=X(i),tile=holds[r][i],crack=tile==='crack';
+            if((r===row+1&&Math.abs(i-col)<=1)||(r===row&&Math.abs(i-col)===1))stroke('#e4ff93',5,x-24,y+13,x+24,y+13);
+            shape('#4a302c',x-28,y,x+28,y,x+19,y+17,x-17,y+15);
+            shape(crack?'#ff8737':'#f9d7a2',x-29,y+3,x-21,y-6,x+19,y-6,x+29,y+3);
+            if(crack){
+                stroke('#5a281b',3,x-6,y-6,x+2,y,x-4,y+5,x+2,y+12);
+                if(row===r&&col===i)box('#ffdf49',x-25,y+19,50*(1-rest/1.3),4);
+            }
+            if(tile==='coin'){dot('#b66c14',x,y-29,14);dot('#ffdb48',x,y-31,12);label('1',x,y-26,14,'#934c10')}
+            if(tile==='shield')shape('#69efff',x,y-49,x+14,y-33,x,y-15,x-14,y-33);
+        }
+    }
+    const [x,y]=position(),reach=jump?16:0;
+    c.save();c.translate(x,y);
+    if(grace&&Math.floor(grace*12)%2)c.globalAlpha=.55;
+    if(shield){dot('#53eaff44',0,-32,42);c.lineWidth=3;c.strokeStyle='#72f6ff';c.stroke()}
+    for(const d of [-1,1]){
+        stroke('#152d36',8,0,-26,d*13,-17,d*12,-5-reach/2);
+        stroke('#ffcc91',6,d*7,-42,d*19,-37-reach,d*20,-50-reach);
+        stroke('#152d36',6,d*12,-4-reach/2,d*18,-4-reach/2);
+    }
+    stroke('#cefa68',20,0,-44,0,-28);box('#164953',-8,-46,16,19);
+    dot('#302b2d',0,-56,11);dot('#ffad2d',0,-61,12);stroke('#ffcf64',4,-12,-57,12,-57);
+    c.restore();
+    if(rock&&rock.t>=.78){
+        const a=X(rock.col),b=rockY();
+        shape('#27343b',a-21,b,a-10,b-21,a+14,b-16,a+20,b+9,a,b+21,a-17,b+12);
+        shape('#819098',a-21,b,a-10,b-21,a+14,b-16,a,b-3);
+    }
+    if(['paused','won','lost'].includes(state)){
+        box('#11252bd9',0,0,480,560);
+        label(({paused:'Paused',won:'Summit reached!',lost:'Climb over'})[state],240,268,36);
+        label(state==='won'?seconds(elapsed-coins):'Height: '+row+' / 24',240,311,24,'#d3fa78');
+    }
+    $('time').textContent=seconds(elapsed);
+    $('best').textContent=isFinite(best)?seconds(best):'—';
+    $('level').textContent=row+' / 24';
+    $('life').textContent='♥'.repeat(life)+'♡'.repeat(3-life)+(shield?' ◆':'');
+}
+document.querySelectorAll('[data-dir]').forEach(b=>b.onclick=()=>leap(Number(b.dataset.dir),b.hasAttribute('data-side')?0:1));
+$('start').onclick=start;$('pause').onclick=pause;
+document.addEventListener('keydown',e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],KeyA:[-1,0],KeyD:[1,0],ArrowUp:[0,1],KeyW:[0,1],KeyQ:[-1,1],KeyE:[1,1]};
+    if(e.code in dirs){e.preventDefault();leap(...dirs[e.code])}
+    if(e.code==='KeyP'&&!e.repeat){if(state==='paused')start();else pause()}
+});
+window.addEventListener('blur',pause);
+let last=0;
+function frame(now){
+    const dt=Math.min(.05,(now-last)/1000);last=now;
+    if(state==='playing'){update(dt);draw()}
+    else if(state!==previous)draw();
+    previous=state;requestAnimationFrame(frame);
+}
+let previous='';
+reset();draw();requestAnimationFrame(frame);
+</script>
+</body>
+</html>

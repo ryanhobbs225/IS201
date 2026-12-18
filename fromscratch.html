@@ -1,0 +1,74 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Trail Running | Ryan Hobbs</title>
+    <link rel="stylesheet" href="css/fromscratch.css">
+</head>
+<body id="top">
+    <nav aria-label="Main">
+        <a class="name" href="index.html">Ryan Hobbs</a>
+        <a href="index.html">My Resume</a>
+        <a href="webapp.html">Crag Rush</a>
+    </nav>
+
+    <header>
+        <div class="intro">
+            <h1>Trail running</h1>
+            <p>A short guide to taking your first run on the trails.</p>
+            <!-- The # links jump to matching IDs on this page. -->
+            <a href="#plan">Plan a run ↓</a>
+            <a href="#training">Explore training data ↓</a>
+        </div>
+    </header>
+
+    <main>
+        <div class="split" id="plan">
+            <section>
+                <p class="label">01 / Getting started</p>
+                <h2>Your first trail run</h2>
+                <!-- The packing list belongs inside the second numbered step. -->
+                <ol>
+                    <li>Choose a short out-and-back route. Check the elevation gain as well as the distance.</li>
+                    <li>Pack for the trail
+                        <ul>
+                            <li>Water and a snack</li>
+                            <li>Shoes with good grip</li>
+                            <li>A phone with an offline map</li>
+                        </ul>
+                    </li>
+                    <li>Start easy. Walk the steep climbs and save some energy for the return trip.</li>
+                </ol>
+            </section>
+            <figure>
+                <img src="assets/img/y-mountain.jpg" width="547" height="365" alt="A white Y on the green slopes of Y Mountain above Provo">
+                <figcaption>Y Mountain &middot; Provo, Utah</figcaption>
+            </figure>
+        </div>
+
+        <div class="split watch">
+            <section>
+                <p class="label">02 / On the trail</p>
+                <h2>Finding your footing</h2>
+                <p>Watch how a runner adjusts their stride when the ground gets uneven. What changes on the downhill?</p>
+                <a href="https://www.youtube.com/watch?v=7LmSHc_bckw">Watch REI’s guide on YouTube ↗</a>
+            </section>
+            <iframe class="video" title="Trail Running for Beginners by REI"
+                src="https://www.youtube.com/embed/7LmSHc_bckw"
+                referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        </div>
+
+        <div class="data" id="training">
+            <h2><span class="label">03 / Training data</span>Tracking a runner’s progress</h2>
+            <p>Explore Nick Coleman’s marathon training dashboard. Hover over a data point to see the details behind a run.</p>
+            <!-- This loads the live Tableau view, including its interactive controls. -->
+            <iframe class="chart" title="Runners training and performance dashboard by Nick Coleman"
+                src="https://public.tableau.com/views/Runnerstrainingandperformance/RunnersTrainingandPerformanceDashboard?:showVizHome=no&amp;:embed=yes&amp;:toolbar=bottom"
+                allowfullscreen></iframe>
+            <a href="https://public.tableau.com/app/profile/nick.coleman7100/viz/Runnerstrainingandperformance/RunnersTrainingandPerformanceDashboard">Open on Tableau Public ↗</a>
+        </div>
+    </main>
+    <footer><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>
