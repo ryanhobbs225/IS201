@@ -1,0 +1,65 @@
+﻿/* Shared colors, type and page width */
+body {
+    margin: 0;
+    background: #f7f6ee;
+    color: #193a30;
+    font: 1.08rem/1.6 "Segoe UI", sans-serif;
+}
+nav, .intro, main, footer {
+    width: min(1100px, 90%);
+    margin: auto;
+}
+a { color: inherit; text-underline-offset: 5px; }
+a:hover { text-decoration-thickness: 3px; }
+nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    padding: 20px 0;
+    font-size: .95rem;
+}
+.name { margin-right: auto; font: bold 1.4rem Georgia, serif; text-decoration: none; }
+
+/* The dark overlay keeps the text legible over the forest. */
+header {
+    background: linear-gradient(90deg, #08271fed, #08271f38), url("../assets/img/running-trail.png") center / cover;
+    color: white;
+}
+.intro { padding: clamp(55px, 8vw, 115px) 0; }
+.label {
+    display: block;
+    margin: 0 0 14px;
+    font: bold .8rem/1.5 "Segoe UI", sans-serif;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: #476646;
+}
+.intro .label, .intro a { color: #def4a9; }
+.intro a { display: inline-block; margin: 10px 24px 0 0; }
+h1, h2 { margin: 0; font-family: Georgia, serif; line-height: 1.1; }
+h1 { font-size: clamp(3rem, 9vw, 7.5rem); letter-spacing: -.05em; }
+h2 { font-size: clamp(2rem, 4vw, 3rem); }
+
+/* Stack the two columns on small screens. */
+.split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6%;
+    align-items: center;
+}
+.split, .data { padding: 54px 0; border-bottom: 1px solid #bbc8b8; }
+ol { padding-left: 1.4em; }
+ol > li { margin-top: 12px; }
+figure { margin: 0; }
+img { display: block; width: 100%; height: auto; }
+figcaption { margin-top: 6px; font-size: .9rem; }
+iframe { display: block; width: 100%; border: 0; }
+.video { aspect-ratio: 16 / 9; }
+.chart { height: 900px; background: white; margin: 24px 0; }
+footer { padding: 30px 0; }
+@media (max-width: 760px) {
+    .split { grid-template-columns: 1fr; gap: 24px; }
+    .name { width: 100%; }
+    nav { column-gap: 14px; }
+}
